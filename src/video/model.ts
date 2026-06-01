@@ -108,6 +108,11 @@ export interface VideoLoadOptions {
   dropFrame?: boolean;
 
   /**
+   * Whether the stream is live. When true, frame-based sync and duration clamping are disabled.
+   */
+  live?: boolean;
+
+  /**
    * Set to force video protocol loader, player will try to set it automatically otherwise
    */
   protocol?: VideoProtocol;

@@ -756,7 +756,7 @@ export class VideoController implements VideoControllerApi {
             }
           };
 
-          if (this.getCurrentTime() >= this.getMostAccurateDuration()) {
+          if (this._videoLoadOptions?.live || this.getCurrentTime() >= this.getMostAccurateDuration()) {
             finalizePause();
           } else {
             // console.debug(`%cpause control sync start`, 'color: purple');
@@ -1251,6 +1251,9 @@ export class VideoController implements VideoControllerApi {
   }
 
   private constrainSeekTime(time: number): number {
+    if (this._videoLoadOptions?.live) {
+      return time < 0 ? 0 : time;
+    }
     let duration = this.getMostAccurateDuration();
     return time < 0 ? 0 : time > duration ? duration : time;
   }
@@ -1311,7 +1314,10 @@ export class VideoController implements VideoControllerApi {
                 nextCompleteObserver(o$, true);
               };
 
-              if (this.getCurrentTime() >= this.getMostAccurateDuration()) {
+              if (this._videoLoadOptions?.live) {
+                finalizeSeek();
+                finishSeek();
+              } else if (this.getCurrentTime() >= this.getMostAccurateDuration()) {
                 if (this.isPaused()) {
                   finalizeSeek();
                   this._seekToEnd().subscribe((event) => {
