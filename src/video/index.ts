@@ -42,6 +42,7 @@ export type {
   NativeDrmConfig,
   NativeDrmFairplayConfig,
   NativeDrmWidevineConfig,
+  SeekableRange,
 } from './model';
 export type {VideoControllerApi} from './video-controller-api';
 export {MediaElementPlayback} from './media-element-playback';

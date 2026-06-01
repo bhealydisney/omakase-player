@@ -201,6 +201,7 @@ export class VideoController implements VideoControllerApi {
 
   public readonly onPlay$: Subject<VideoPlayEvent> = new Subject<VideoPlayEvent>();
   public readonly onPause$: Subject<VideoPlayEvent> = new Subject<VideoPlayEvent>();
+  public readonly onSeekableRangeChange$: Subject<{ start: number; end: number }> = new Subject<{ start: number; end: number }>();
   public readonly onVideoTimeChange$: Subject<VideoTimeChangeEvent> = new Subject<VideoTimeChangeEvent>();
   public readonly onSeeking$: Subject<VideoSeekingEvent> = new Subject<VideoSeekingEvent>();
   public readonly onSeeked$: Subject<VideoSeekedEvent> = new Subject<VideoSeekedEvent>();
@@ -788,6 +789,10 @@ export class VideoController implements VideoControllerApi {
         this.onBuffering$.next({
           bufferedTimespans: this.getBufferedTimespans(),
         });
+        const range = this.getSeekableRange();
+        if (range) {
+          this.onSeekableRangeChange$.next(range);
+        }
       });
 
     fromEvent(this.videoElement, HTMLVideoElementEvents.ENDED)
@@ -1568,6 +1573,44 @@ export class VideoController implements VideoControllerApi {
 
   getHTMLVideoElement(): HTMLVideoElement {
     return this.videoElement;
+  }
+
+  /**
+   * Returns the current seekable range from the video element, or null if unavailable.
+   * For live HLS streams, seekable.end represents the live edge.
+   */
+  getSeekableRange(): { start: number; end: number } | null {
+    const seekable = this.videoElement.seekable;
+    if (!seekable || seekable.length === 0) return null;
+    return {
+      start: seekable.start(0),
+      end: seekable.end(seekable.length - 1),
+    };
+  }
+
+  /**
+   * Returns true if the current stream is live.
+   * Detected via VideoLoadOptions.live or hls.js liveSyncPosition.
+   */
+  isLive(): boolean {
+    if (this._videoLoadOptions?.live) return true;
+    const hls = (this as any).getHls?.();
+    return hls?.liveSyncPosition != null && hls.liveSyncPosition > 0;
+  }
+
+  /**
+   * Seeks to the live edge (seekable.end - 2s) and resumes playback.
+   * Returns an observable that completes when the seek is done.
+   */
+  seekToLive(): Observable<boolean> {
+    const range = this.getSeekableRange();
+    if (!range) return of(false);
+    const target = range.end - 2;
+    this.videoElement.currentTime = target;
+    if (this.isPaused()) {
+      this.videoElement.play().catch(() => {});
+    }
+    return of(true);
   }
 
   calculateTimeToFrame(time: number): number {

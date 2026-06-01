@@ -86,6 +86,11 @@ export interface MediaElementPlaybackState {
   waitingSyncedMedia: boolean;
 }
 
+export interface SeekableRange {
+  start: number;
+  end: number;
+}
+
 export interface VideoLoadOptions {
   /**
    * Video frame rate
